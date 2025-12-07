@@ -2,6 +2,12 @@
 Visualization tools for Job Shop Scheduling.
 
 Creates Gantt charts and comparison plots.
+
+Functions:
+- create_gantt_by_machine(): Chart showing operations on each machine
+- create_gantt_by_job(): Chart showing operations for each job
+- create_gantt_chart(): Combined chart (both machine and job views)
+- create_solver_comparison_chart(): Compare multiple solvers
 """
 
 import matplotlib.pyplot as plt
@@ -14,6 +20,96 @@ try:
     from .data_loader import JobShopData
 except ImportError:
     from data_loader import JobShopData
+
+
+def create_gantt_by_machine(schedule: List[Dict], instance: JobShopData,
+                            ax=None, title="Schedule by Machine"):
+    """
+    Create Gantt chart by machine view.
+    Shows no overlaps - each machine processes one job at a time.
+    
+    Args:
+        schedule: List of operations
+        instance: JobShopData instance
+        ax: Matplotlib axis (creates new if None)
+        title: Chart title
+    
+    Returns:
+        Matplotlib axis
+    """
+    if ax is None:
+        fig, ax = plt.subplots(figsize=(14, 6))
+    
+    job_colors = plt.cm.tab20(np.linspace(0, 1, instance.num_jobs))
+    makespan = max(op['end'] for op in schedule)
+    
+    for op in schedule:
+        machine = op['machine']
+        start = op['start']
+        duration = op['duration']
+        job = op['job']
+        
+        ax.barh(machine, duration, left=start, height=0.8,
+               color=job_colors[job], edgecolor='black', linewidth=1.5, alpha=0.85)
+        
+        if duration > makespan * 0.015:
+            ax.text(start + duration/2, machine, f"J{job}",
+                   ha='center', va='center', fontsize=10, fontweight='bold', color='white')
+    
+    ax.set_xlabel('Time (units)', fontsize=12, fontweight='bold')
+    ax.set_ylabel('Machine', fontsize=12, fontweight='bold')
+    ax.set_title(title, fontsize=13, fontweight='bold')
+    ax.set_yticks(range(instance.num_machines))
+    ax.set_yticklabels([f'M{i}' for i in range(instance.num_machines)])
+    ax.grid(axis='x', alpha=0.3, linestyle='--')
+    ax.set_xlim(0, makespan * 1.02)
+    
+    return ax
+
+
+def create_gantt_by_job(schedule: List[Dict], instance: JobShopData,
+                       ax=None, title="Schedule by Job"):
+    """
+    Create Gantt chart by job view.
+    Shows precedence - operations within each job are sequential.
+    
+    Args:
+        schedule: List of operations
+        instance: JobShopData instance
+        ax: Matplotlib axis (creates new if None)
+        title: Chart title
+    
+    Returns:
+        Matplotlib axis
+    """
+    if ax is None:
+        fig, ax = plt.subplots(figsize=(14, 6))
+    
+    machine_colors = plt.cm.tab20b(np.linspace(0, 1, instance.num_machines))
+    makespan = max(op['end'] for op in schedule)
+    
+    for op in schedule:
+        job = op['job']
+        start = op['start']
+        duration = op['duration']
+        machine = op['machine']
+        
+        ax.barh(job, duration, left=start, height=0.8,
+               color=machine_colors[machine], edgecolor='black', linewidth=1.5, alpha=0.85)
+        
+        if duration > makespan * 0.015:
+            ax.text(start + duration/2, job, f"M{machine}",
+                   ha='center', va='center', fontsize=10, fontweight='bold', color='white')
+    
+    ax.set_xlabel('Time (units)', fontsize=12, fontweight='bold')
+    ax.set_ylabel('Job', fontsize=12, fontweight='bold')
+    ax.set_title(title, fontsize=13, fontweight='bold')
+    ax.set_yticks(range(instance.num_jobs))
+    ax.set_yticklabels([f'J{i}' for i in range(instance.num_jobs)])
+    ax.grid(axis='x', alpha=0.3, linestyle='--')
+    ax.set_xlim(0, makespan * 1.02)
+    
+    return ax
 
 
 def create_gantt_chart(schedule: List[Dict], instance: JobShopData, 
